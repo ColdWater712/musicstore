@@ -6,7 +6,12 @@ import { GuitarView, ViewCanvas } from "@/components/guitar/Scene";
 import { Tour, type Chapter } from "@/components/Tour";
 import { Footer } from "@/components/Footer";
 import { HeroStage } from "@/components/home/HeroStage";
+import { BuildTeaser } from "@/components/home/BuildTeaser";
+import { InstrumentShowcase } from "@/components/home/InstrumentShowcase";
+import { InstrumentView } from "@/components/instruments/InstrumentView";
+import { isInstrumentKind, type Instrument } from "@/lib/instruments";
 import { gsap, SplitText, useGSAP } from "@/lib/gsap";
+import { motionOff } from "@/lib/motion";
 import {
   CATEGORIES,
   FINISHES,
@@ -35,7 +40,7 @@ const CHAPTERS: Chapter[] = [
   },
 ];
 
-export function Home({ products }: { products: Product[] }) {
+export function Home({ products, instruments }: { products: Product[]; instruments: Instrument[] }) {
   const hero = products[0];
   const showcase = products[5];
   const productsOf = (kind: Product["kind"]) => products.filter((p) => p.kind === kind);
@@ -43,19 +48,14 @@ export function Home({ products }: { products: Product[] }) {
   const root = useRef<HTMLDivElement>(null);
   const [finish, setFinish] = useState(hero.finishes[0]);
   const heroCfg = useMemo(() => configFromProduct(hero, finish), [hero, finish]);
-  const [ctaFinish, setCtaFinish] = useState("cherry");
-  const ctaCfg = useMemo(
-    () => ({
-      ...configFromProduct(showcase, ctaFinish),
-      guard: "white",
-    }),
-    [showcase, ctaFinish],
+  const teaserCfg = useMemo(
+    () => ({ ...configFromProduct(showcase, "cherry"), guard: "white" }),
+    [showcase],
   );
 
   useGSAP(
     () => {
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
+      if (!motionOff()) {
         const h1 = root.current!.querySelector<HTMLElement>(".hero__title")!;
         const rest = ".hero [data-enter]:not(.hero__title):not(.hero__stage)";
         gsap.set(rest, { y: 18 });
@@ -85,11 +85,9 @@ export function Home({ products }: { products: Product[] }) {
           tl?.kill();
           split?.revert();
         };
-      });
-      mm.add("(prefers-reduced-motion: reduce)", () => {
+      } else {
         gsap.set(".hero [data-enter]", { autoAlpha: 1 });
-      });
-      return () => mm.revert();
+      }
     },
     { scope: root },
   );
@@ -152,6 +150,8 @@ export function Home({ products }: { products: Product[] }) {
               {CATEGORIES.map((c) => {
                 const kind = c.slug === "guitar" ? "guitar" : c.slug === "bass" ? "bass" : null;
                 const demo = kind ? productsOf(kind)[kind === "guitar" ? 2 : 0] : null;
+                const other = isInstrumentKind(c.slug) ? c.slug : null;
+                const models = other ? instruments.filter((i) => i.kind === other) : [];
                 const inner = (
                   <>
                     {demo ? (
@@ -162,30 +162,22 @@ export function Home({ products }: { products: Product[] }) {
                         base={0.3}
                         pad={1.06}
                       />
-                    ) : (
-                      <div className="tile__view tile__view--soon" aria-hidden="true">
-                        <span>{c.name.slice(0, 1)}</span>
-                      </div>
-                    )}
+                    ) : other && models.length ? (
+                      <InstrumentView kind={other} finish={models[0].finishes[0]} className="tile__view" />
+                    ) : null}
                     <div className="tile__meta">
                       <h3>{c.name}</h3>
                       <p>
-                        {kind ? `${productsOf(kind).length} model, ${c.line.toLowerCase()}` : c.line}
+                        {kind ? productsOf(kind).length : models.length} model, {c.line.toLowerCase()}
                       </p>
                     </div>
                   </>
                 );
                 return (
-                  <li key={c.slug} className={c.live ? "tile" : "tile tile--soon"}>
-                    {c.live ? (
-                      <Link href={`/instruments/${c.slug}`} className="tile__link" draggable={false}>
-                        {inner}
-                      </Link>
-                    ) : (
-                      <div className="tile__link" aria-disabled="true">
-                        {inner}
-                      </div>
-                    )}
+                  <li key={c.slug} className="tile">
+                    <Link href={`/instruments/${c.slug}`} className="tile__link" draggable={false}>
+                      {inner}
+                    </Link>
                   </li>
                 );
               })}
@@ -193,44 +185,9 @@ export function Home({ products }: { products: Product[] }) {
           </div>
         </section>
 
-        <section className="cta" aria-labelledby="cta-h">
-          <div className="wrap cta__grid">
-            <div className="cta__copy">
-              <h2 id="cta-h">Rakit gitarmu sendiri</h2>
-              <p>
-                Mulai dari bentuk badan, lanjut ke kayu, pickup, hardware, dan senar. Tempel
-                stiker di mana saja di badan, lalu putar gitarnya untuk memeriksa dari semua sisi.
-              </p>
-              <div className="cta__swatches" role="group" aria-label="Coba warna">
-                {["cherry", "madu", "pinus", "kabut", "bara", "gading", "walnut", "arang"].map(
-                  (id) => {
-                    const f = finishById(id);
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        className="swatch"
-                        aria-pressed={ctaFinish === id}
-                        aria-label={f.name}
-                        title={f.name}
-                        onMouseEnter={() => setCtaFinish(id)}
-                        onFocus={() => setCtaFinish(id)}
-                        onClick={() => setCtaFinish(id)}
-                        style={{ background: swatchBackground(f) }}
-                      />
-                    );
-                  },
-                )}
-              </div>
-              <Link href="/build" className="btn btn--solid">
-                Buka studio rakit
-              </Link>
-            </div>
-            <div className="cta__stage">
-              <GuitarView cfg={ctaCfg} className="cta__view" amp={0.4} base={-0.3} pad={1.04} />
-            </div>
-          </div>
-        </section>
+        <BuildTeaser initial={teaserCfg} />
+
+        <InstrumentShowcase instruments={instruments} />
       </main>
       <Footer />
     </div>

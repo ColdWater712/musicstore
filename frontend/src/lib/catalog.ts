@@ -290,9 +290,9 @@ export const CATEGORIES: {
 }[] = [
   { slug: "guitar", name: "Gitar", line: "Elektrik dan akustik", live: true },
   { slug: "bass", name: "Bass", line: "Empat senar", live: true },
-  { slug: "ukulele", name: "Ukulele", line: "Segera hadir", live: false },
-  { slug: "keyboard", name: "Keyboard", line: "Segera hadir", live: false },
-  { slug: "drum", name: "Drum", line: "Segera hadir", live: false },
+  { slug: "ukulele", name: "Ukulele", line: "Empat senar nilon", live: true },
+  { slug: "keyboard", name: "Keyboard", line: "49 dan 61 tuts", live: true },
+  { slug: "drum", name: "Drum", line: "Set akustik", live: true },
 ];
 
 export const categoryKind = (slug: string): Kind | null =>

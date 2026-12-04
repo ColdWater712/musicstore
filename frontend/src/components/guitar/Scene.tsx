@@ -90,19 +90,19 @@ export function Turn({ cfg, amp = 0.35, speed = 0.45, base = 0.25, extra, pointe
     window.addEventListener("pointermove", mv);
     return () => window.removeEventListener("pointermove", mv);
   }, [pointer]);
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     if (!g.current) return;
     const { angle, touched } = spin.current;
     if (touched) {
       // mulai dari posisi saat ini supaya tidak melompat
       anchor.current ??= g.current.rotation.y;
-      g.current.rotation.y += (anchor.current + angle - g.current.rotation.y) * 0.35;
+      g.current.rotation.y = THREE.MathUtils.damp(g.current.rotation.y, anchor.current + angle, 9, delta);
       return;
     }
     const t = clock.elapsedTime;
     const target =
       base + Math.sin(t * speed) * amp + (extra ? extra() : 0) + px.current * 0.35;
-    g.current.rotation.y += (target - g.current.rotation.y) * 0.08;
+    g.current.rotation.y = THREE.MathUtils.damp(g.current.rotation.y, target, 5, delta);
   });
   return (
     <group ref={g}>

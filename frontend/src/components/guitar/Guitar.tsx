@@ -383,6 +383,8 @@ export function Guitar({
       {/* badan */}
       <mesh geometry={bodyGeo} castShadow>
         <meshPhysicalMaterial
+          // material baru saat tekstur ada/tiada, supaya tekstur lama tidak menempel
+          key={capMap ? "map" : "solid"}
           attach="material-0"
           color={finish.type === "burst" || finish.type === "wood" ? "#ffffff" : finish.color}
           map={capMap}
@@ -452,6 +454,7 @@ export function Guitar({
       {!ac && guardColor && (
         <mesh geometry={guardGeo} position={[0, 0, faceZ + 0.0006]}>
           <meshPhysicalMaterial
+            key={guardMap ? "map" : "solid"}
             color={guardMap ? "#ffffff" : guardColor}
             map={guardMap}
             roughness={0.3}

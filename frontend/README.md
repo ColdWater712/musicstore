@@ -17,6 +17,7 @@ Data produk diambil dari [backend](../backend/README.md). Alamatnya diatur lewat
 | --- | --- |
 | `/` | Hero 3D dengan close-up saat digulir atau gitar diklik (`components/home/HeroStage.tsx`), tur gulir terpaku (badan, leher, pickup, senar), pilih alat, ajakan rakit |
 | `/instruments/guitar`, `/instruments/bass` | Daftar produk, filter merek, warna yang bisa diklik per kartu, kartu "Rakit sendiri" |
+| `/instruments/ukulele`, `/keyboard`, `/drum` | Daftar alat dengan model 3D, warna, dan tombol keranjang |
 | `/instruments/[category]/[slug]` | Viewer 3D yang bisa diputar, pilihan warna, spesifikasi, tur gulir, model lain |
 | `/build` | Studio rakit: bentuk, warna, leher, pickup, hardware, senar, stiker |
 | `/cart` | Keranjang (disimpan di localStorage, checkout belum ada) |
@@ -24,6 +25,7 @@ Data produk diambil dari [backend](../backend/README.md). Alamatnya diatur lewat
 ## Struktur
 
 - `src/app/` — rute.
+- `src/components/instruments/` — model 3D ukulele, keyboard, dan drum.
 - `src/lib/api.ts` — pengambilan data dari backend.
 - `src/lib/catalog.ts` — daftar finish, opsi rakit, dan perhitungan harga.
 - `src/components/guitar/Guitar.tsx` — gitar prosedural (badan, leher, fret, pickup, senar, stiker) dari satu objek `GuitarConfig`.
@@ -32,7 +34,7 @@ Data produk diambil dari [backend](../backend/README.md). Alamatnya diatur lewat
 - `src/components/Tour.tsx` — bagian terpaku yang menggerakkan kamera mengikuti gulir.
 - `src/store/builder.ts` dan `src/store/cart.ts` — state studio dan keranjang.
 
-Desain studio bisa dibagikan lewat tautan (`/build?d=...`). Animasi memakai `prefers-reduced-motion`: bila aktif, tur menjadi daftar statis dan entrance dilewati.
+Desain studio bisa dibagikan lewat tautan (`/build?d=...`). Animasi aktif secara bawaan, walau setelan sistem mengurangi gerak. Pengunjung bisa mematikannya lewat tombol di footer (`src/lib/motion.ts`): tur menjadi daftar statis, close-up berganti langsung, dan entrance dilewati.
 
 Semua instrumen 3D bisa diputar 360 derajat dengan menggesernya mendatar (`src/components/guitar/useDragSpin.ts`; viewer produk dan studio memakai OrbitControls).
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Viewer, type ShotId } from "@/components/guitar/Viewer";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { motionOff } from "@/lib/motion";
 import { decodeConfig, encodeConfig, useBuilder, type Tab } from "@/store/builder";
 import { useCartStore } from "@/store/cart";
 import {
@@ -347,8 +348,7 @@ export function Builder({ preset }: { preset: Product | null }) {
 
   useGSAP(
     () => {
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
+      if (!motionOff()) {
         gsap.from(".studio__canvas, .panel", {
           autoAlpha: 0,
           y: 24,
@@ -356,8 +356,7 @@ export function Builder({ preset }: { preset: Product | null }) {
           stagger: 0.12,
           ease: "expo.out",
         });
-      });
-      return () => mm.revert();
+      }
     },
     { scope: root },
   );

@@ -7,6 +7,7 @@ import { ViewCanvas } from "@/components/guitar/Scene";
 import { Tour, type Chapter } from "@/components/Tour";
 import { Footer } from "@/components/Footer";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { motionOff } from "@/lib/motion";
 import { useQueryParam } from "@/lib/mounted";
 import { useCartStore } from "@/store/cart";
 import {
@@ -63,18 +64,15 @@ export function ProductPage({ product: p, others }: { product: Product; others: 
 
   useGSAP(
     () => {
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
+      if (!motionOff()) {
         gsap.set(".pdp [data-enter]", { y: 18 });
         gsap
           .timeline({ defaults: { ease: "expo.out" } })
           .to(".pdp [data-enter]", { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.07 })
           .fromTo(".pdp__stage", { autoAlpha: 0, scale: 0.96 }, { autoAlpha: 1, scale: 1, duration: 1.3 }, 0);
-      });
-      mm.add("(prefers-reduced-motion: reduce)", () => {
+      } else {
         gsap.set(".pdp [data-enter], .pdp__stage", { autoAlpha: 1 });
-      });
-      return () => mm.revert();
+      }
     },
     { scope: root },
   );

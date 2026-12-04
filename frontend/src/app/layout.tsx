@@ -16,11 +16,11 @@ const heros = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "Nadaloka Musik — gitar dan bass, atau rakit sendiri",
+    default: "Nadaloka Musik — toko alat musik dan studio rakit gitar",
     template: "%s — Nadaloka",
   },
   description:
-    "Toko gitar dan bass dengan studio 3D: pilih model jadi atau rakit bentuk, warna, senar, dan stikernya sendiri.",
+    "Gitar, bass, ukulele, keyboard, dan drum dengan model 3D. Gitar dan bass bisa dirakit sendiri.",
 };
 
 export const viewport: Viewport = {
@@ -34,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "document.documentElement.classList.add('js');setTimeout(function(){document.documentElement.classList.add('enter-fallback')},3500)",
+              "document.documentElement.classList.add('js');try{if(localStorage.getItem('nadaloka-motion')==='off')document.documentElement.dataset.motion='off'}catch(e){}setTimeout(function(){document.documentElement.classList.add('enter-fallback')},3500)",
           }}
         />
         <a href="#main" className="skip">Lewati ke konten</a>

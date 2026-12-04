@@ -21,10 +21,12 @@ npm run typecheck
 | GET | `/api/health` | Cek server hidup |
 | GET | `/api/products` | Semua produk, atau `?kind=guitar` / `?kind=bass` |
 | GET | `/api/products/:slug` | Satu produk, 404 bila tidak ada |
+| GET | `/api/instruments` | Ukulele, keyboard, drum; bisa `?kind=` |
 
 ## Struktur
 
 - `src/server.ts` — server HTTP.
 - `src/routes.ts` — rute API.
-- `src/data/products.ts` — data produk contoh.
+- `src/data/products.ts` — data gitar dan bass contoh.
+- `src/data/instruments.ts` — data ukulele, keyboard, dan drum contoh.
 - `src/types.ts` — bentuk data. Samakan dengan `Product` di `frontend/src/lib/catalog.ts`.

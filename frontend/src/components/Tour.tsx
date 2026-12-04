@@ -7,7 +7,8 @@ import { PerspectiveCamera, View } from "@react-three/drei";
 import { Guitar, guitarLayout } from "@/components/guitar/Guitar";
 import { useDragSpin, type Spin } from "@/components/guitar/useDragSpin";
 import { Lights, StudioEnv } from "@/components/guitar/Scene";
-import { gsap, ScrollTrigger, useGSAP, reduceMotion } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { motionOff } from "@/lib/motion";
 import type { GuitarConfig } from "@/lib/catalog";
 
 export type Chapter = { title: string; text: string };
@@ -40,7 +41,7 @@ function TourScene({
   const scrollRot = useRef(0);
   const dragRot = useRef(0);
   const shots = shotsFor(cfg);
-  useFrame(({ camera }) => {
+  useFrame(({ camera }, delta) => {
     const t = Math.min(stage.current.t, shots.length - 1.0001);
     const i = Math.floor(t);
     const k = smooth(t - i);
@@ -51,8 +52,9 @@ function TourScene({
     const rot = a.rot + (b.rot - a.rot) * k;
     camera.position.set(0, ty, dist);
     camera.lookAt(0, ty, 0);
-    scrollRot.current += (rot - scrollRot.current) * 0.1;
-    dragRot.current += (spin.current.angle - dragRot.current) * 0.35;
+    // damp: kehalusan sama di layar 60 Hz maupun 144 Hz
+    scrollRot.current = THREE.MathUtils.damp(scrollRot.current, rot, 5, delta);
+    dragRot.current = THREE.MathUtils.damp(dragRot.current, spin.current.angle, 9, delta);
     if (g.current) g.current.rotation.y = scrollRot.current + dragRot.current;
   });
   return (
@@ -79,8 +81,7 @@ export function Tour({
   useGSAP(
     () => {
       const el = root.current!;
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
+      if (!motionOff()) {
         const items = gsap.utils.toArray<HTMLElement>(".tour__chapter", el);
         gsap.set(items, { autoAlpha: 0, y: 28 });
         gsap.set(items[0], { autoAlpha: 1, y: 0 });
@@ -92,7 +93,7 @@ export function Tour({
             start: "top top",
             end: `+=${(n - 1) * 85}%`,
             pin: true,
-            scrub: 0.7,
+            scrub: 1,
             anticipatePin: 1,
             onUpdate: (self) => {
               const idx = Math.round(self.progress * (n - 1));
@@ -108,18 +109,15 @@ export function Tour({
             tl.to(item, { autoAlpha: 0, y: -28, duration: 0.3, ease: "power2.in" }, i + 0.1);
         });
         tl.to(".tour__bar-fill", { scaleX: 1, duration: n - 1 }, 0);
-      });
-      mm.add("(prefers-reduced-motion: reduce)", () => {
+      } else {
         stage.current.t = 0;
         el.classList.add("tour--static");
-      });
-      return () => mm.revert();
+      }
     },
     { scope: root },
   );
 
   void ScrollTrigger;
-  void reduceMotion;
 
   return (
     <section className="tour" ref={root} aria-labelledby="tour-h">

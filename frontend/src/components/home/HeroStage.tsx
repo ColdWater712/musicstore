@@ -8,10 +8,14 @@ import { Guitar, guitarLayout } from "@/components/guitar/Guitar";
 import { Lights, StudioEnv, fitDist } from "@/components/guitar/Scene";
 import { useDragSpin, type Spin } from "@/components/guitar/useDragSpin";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { motionOff } from "@/lib/motion";
 import type { GuitarConfig, Product } from "@/lib/catalog";
 
-/** 0 = utuh, 1 = close-up badan, 2 = close-up kepala. */
-type Progress = { p: number; instant: boolean };
+/**
+ * Bobot tiap close-up, 0..1. Keduanya 0 berarti tampilan utuh, sehingga dari
+ * kepala kamera bisa langsung kembali ke utuh tanpa lewat badan.
+ */
+type Progress = { body: number; head: number; instant: boolean };
 
 const FOV = 30;
 const lerp = THREE.MathUtils.lerp;
@@ -36,33 +40,36 @@ function Scene({
   const dragged = useRef(0);
   const { bridgeY, nutY, centerY } = guitarLayout(cfg);
 
-  useFrame(({ camera, clock, pointer }) => {
+  useFrame(({ camera, clock, pointer }, delta) => {
     if (!roll.current || !yaw.current || !shift.current) return;
-    const { p, instant } = progress.current;
-    const zoom = clamp01(p); // utuh -> badan
-    const next = clamp01(p - 1); // badan -> kepala
+    const { body, head, instant } = progress.current;
+    const full = clamp01(1 - body - head);
+    const zoom = 1 - full;
+    const mix = (a: number, b: number, c: number) => a * full + b * body + c * head;
 
     const aspect = (camera as THREE.PerspectiveCamera).aspect;
     // layar sempit butuh jarak lebih jauh agar lebar gitar tetap muat
     const close = Math.max(0.64, 0.55 / Math.max(aspect, 0.4));
-    const ty = lerp(lerp(0, bridgeY + 0.09 - centerY, zoom), nutY + 0.02 - centerY, next);
-    const dist = lerp(lerp(fitDist(cfg, FOV, aspect, 1.04), close, zoom), close * 0.94, next);
+    const ty = mix(0, bridgeY + 0.09 - centerY, nutY + 0.02 - centerY);
+    const dist = mix(fitDist(cfg, FOV, aspect, 1.04), close, close * 0.94);
     camera.position.set(0, ty, dist);
     camera.lookAt(0, ty, 0);
 
     // miring diagonal saat close-up, berporos di titik yang dilihat
     roll.current.position.y = ty;
     shift.current.position.y = -ty;
-    roll.current.rotation.z = lerp(lerp(0, -0.5, zoom), 0.38, next);
+    roll.current.rotation.z = mix(0, -0.5, 0.38);
 
-    px.current = lerp(px.current, pointer.x * 0.2, 0.05);
-    dragged.current = lerp(dragged.current, spin.current.angle, instant ? 1 : 0.35);
+    px.current = THREE.MathUtils.damp(px.current, pointer.x * 0.2, 3, delta);
+    dragged.current = instant
+      ? spin.current.angle
+      : THREE.MathUtils.damp(dragged.current, spin.current.angle, 9, delta);
     const idle = spin.current.touched || instant ? 0.35 : 0.35 + Math.sin(clock.elapsedTime * 0.45) * 0.3 + px.current;
-    yaw.current.rotation.y = lerp(lerp(idle, -0.55, zoom), 0.6, next) + dragged.current;
+    yaw.current.rotation.y = mix(idle, -0.55, 0.6) + dragged.current;
 
     // lampu menyapu: kilau bergerak di permukaan selagi digulir
     if (sweep.current) {
-      sweep.current.position.set(lerp(-3.5, 3.5, p / 2), 1.2, 1.4);
+      sweep.current.position.set(mix(-3.5, 0, 3.5), 1.2, 1.4);
       sweep.current.intensity = zoom * 1.8;
     }
   });
@@ -90,7 +97,7 @@ function Scene({
 
 export function HeroStage({ cfg, product }: { cfg: GuitarConfig; product: Product }) {
   const stage = useRef<HTMLDivElement>(null);
-  const progress = useRef<Progress>({ p: 0, instant: false });
+  const progress = useRef<Progress>({ body: 0, head: 0, instant: false });
   const trigger = useRef<ScrollTrigger | null>(null);
   const [zoomed, setZoomed] = useState(false);
   const { spin, bind } = useDragSpin();
@@ -107,8 +114,8 @@ export function HeroStage({ cfg, product }: { cfg: GuitarConfig; product: Produc
 
       /** Perbesar bingkai 3D dari kolomnya sampai memenuhi layar, lalu atur teks. */
       const apply = () => {
-        const { p } = progress.current;
-        const k = gsap.parseEase("power2.inOut")(clamp01(p));
+        const { body: onBody, head: onHead } = progress.current;
+        const k = clamp01(onBody + onHead);
         let x = 0;
         let y = 0;
         for (let n: HTMLElement | null = el; n && n !== hero; n = n.offsetParent as HTMLElement | null) {
@@ -116,62 +123,65 @@ export function HeroStage({ cfg, product }: { cfg: GuitarConfig; product: Produc
           y += n.offsetTop;
         }
         const header = document.querySelector<HTMLElement>(".site-header")?.offsetHeight ?? 64;
+        // bingkai membesar lebih cepat daripada zoom, supaya gitar tidak terpotong tepinya
+        const wide = gsap.parseEase("sine.inOut")(clamp01(k * 1.6));
+        const tall = clamp01(k * 4);
         gsap.set(frame, {
-          left: lerp(0, -x, k),
-          top: lerp(0, header - y, k),
-          width: lerp(el.offsetWidth, hero.clientWidth, k),
-          height: lerp(el.offsetHeight, window.innerHeight - header, k),
+          left: lerp(0, -x, wide),
+          top: lerp(0, header - y, tall),
+          width: lerp(el.offsetWidth, hero.clientWidth, wide),
+          height: lerp(el.offsetHeight, window.innerHeight - header, tall),
         });
         // Kanvas 3D menimpa isi hero yang terpaku, jadi di layar sempit
         // keterangan dan tombol diberi pita sendiri di bawah gitar.
         gsap.set(view, { bottom: hero.clientWidth < 1100 ? lerp(56, 200, k) : 0 });
-        gsap.set(copy, { autoAlpha: 1 - clamp01(p * 2) });
-        gsap.set(body, { autoAlpha: clamp01(1 - Math.abs(p - 1) * 2.5) });
-        gsap.set(head, { autoAlpha: clamp01(1 - Math.abs(p - 2) * 2.5) });
-        setZoomed(p > 0.5);
+        gsap.set(copy, { autoAlpha: 1 - clamp01(k * 2) });
+        gsap.set(body, { autoAlpha: clamp01(onBody * 2.5 - 1.5) });
+        gsap.set(head, { autoAlpha: clamp01(onHead * 2.5 - 1.5) });
+        setZoomed(k > 0.5);
       };
 
       apply();
-      const mm = gsap.matchMedia();
       const pin = {
         trigger: hero,
         start: "top top",
-        end: "+=160%",
+        end: "+=240%",
         pin: true,
         // bagian tur di bawahnya juga terpaku, jadi hero harus dihitung lebih dulu
         refreshPriority: 1,
         onRefresh: apply,
       };
 
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
+      if (!motionOff()) {
         progress.current.instant = false;
         const tl = gsap.timeline({
-          defaults: { ease: "none" },
+          defaults: { ease: "sine.inOut" },
           onUpdate: apply,
-          scrollTrigger: { ...pin, scrub: 0.6 },
+          scrollTrigger: { ...pin, scrub: 1.2 },
         });
-        tl.to(progress.current, { p: 1, duration: 0.4 }, 0)
-          .to(progress.current, { p: 2, duration: 0.3 }, 0.55)
-          .to({}, { duration: 0.15 }, 0.85);
+        // utuh -> badan -> kepala -> utuh lagi, lalu jeda sebentar sebelum lanjut
+        tl.to(progress.current, { body: 1, duration: 0.28 }, 0)
+          .to(progress.current, { body: 0, head: 1, duration: 0.22 }, 0.36)
+          .to(progress.current, { head: 0, duration: 0.24 }, 0.66)
+          .to({}, { duration: 0.1 }, 0.9);
         trigger.current = tl.scrollTrigger!;
-      });
-
-      // gerak dikurangi: posisi tetap berganti saat digulir, tanpa transisi
-      mm.add("(prefers-reduced-motion: reduce)", () => {
+      } else {
+        // gerak dikurangi: posisi tetap berganti saat digulir, tanpa transisi
         progress.current.instant = true;
         trigger.current = ScrollTrigger.create({
           ...pin,
           onUpdate: (self) => {
-            const p = self.progress < 0.08 ? 0 : self.progress < 0.55 ? 1 : 2;
-            if (p === progress.current.p) return;
-            progress.current.p = p;
+            const at = self.progress;
+            const body = at >= 0.05 && at < 0.42 ? 1 : 0;
+            const head = at >= 0.42 && at < 0.78 ? 1 : 0;
+            if (body === progress.current.body && head === progress.current.head) return;
+            Object.assign(progress.current, { body, head });
             apply();
           },
         });
-      });
+      }
 
       return () => {
-        mm.revert();
         document.body.style.removeProperty("cursor");
       };
     },
@@ -181,7 +191,7 @@ export function HeroStage({ cfg, product }: { cfg: GuitarConfig; product: Produc
   const toggle = () => {
     const st = trigger.current;
     if (!st) return;
-    window.scrollTo({ top: zoomed ? st.start : st.start + (st.end - st.start) * 0.45 });
+    window.scrollTo({ top: zoomed ? st.start : st.start + (st.end - st.start) * 0.31 });
   };
 
   return (

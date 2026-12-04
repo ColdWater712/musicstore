@@ -8,6 +8,9 @@ import { useCart } from "@/store/cart";
 const LINKS = [
   { href: "/instruments/guitar", label: "Gitar" },
   { href: "/instruments/bass", label: "Bass" },
+  { href: "/instruments/ukulele", label: "Ukulele" },
+  { href: "/instruments/keyboard", label: "Keyboard" },
+  { href: "/instruments/drum", label: "Drum" },
   { href: "/build", label: "Rakit sendiri" },
 ];
 

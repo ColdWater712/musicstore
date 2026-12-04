@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { GuitarView, ViewCanvas } from "@/components/guitar/Scene";
 import { Footer } from "@/components/Footer";
 import { gsap, SplitText, useGSAP } from "@/lib/gsap";
+import { motionOff } from "@/lib/motion";
 import {
   configFromProduct,
   finishById,
@@ -92,8 +93,7 @@ export function ProductGrid({ kind, products: all }: { kind: Kind; products: Pro
 
   useGSAP(
     () => {
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
+      if (!motionOff()) {
         const h = root.current!.querySelector<HTMLElement>(".shop__title")!;
         const rest = ".shop__head [data-enter]:not(.shop__title), .shop__tools[data-enter]";
         gsap.set(rest, { y: 16 });
@@ -114,11 +114,9 @@ export function ProductGrid({ kind, products: all }: { kind: Kind; products: Pro
           tl?.kill();
           split?.revert();
         };
-      });
-      mm.add("(prefers-reduced-motion: reduce)", () => {
+      } else {
         gsap.set("[data-enter]", { autoAlpha: 1 });
-      });
-      return () => mm.revert();
+      }
     },
     { scope: root },
   );

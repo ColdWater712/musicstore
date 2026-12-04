@@ -14,18 +14,22 @@ export type Spin = { angle: number; dragging: boolean; touched: boolean };
  */
 export function useDragSpin() {
   const spin = useRef<Spin>({ angle: 0, dragging: false, touched: false });
-  const drag = useRef({ id: -1, startX: 0, lastX: 0, moved: false });
+  const drag = useRef({ id: -1, startX: 0, lastX: 0, moved: false, speed: 0, time: 0 });
 
   const bind = useMemo(() => {
     const end = (e: PointerEvent<HTMLElement>) => {
       if (e.pointerId !== drag.current.id) return;
       drag.current.id = -1;
       spin.current.dragging = false;
+      // lepasan yang cepat meluncur sedikit lagi; peredaman di useFrame yang menghaluskannya
+      if (drag.current.moved && e.timeStamp - drag.current.time < 80) {
+        spin.current.angle += Math.max(-1.6, Math.min(1.6, drag.current.speed * 160));
+      }
     };
     return {
       onPointerDown(e: PointerEvent<HTMLElement>) {
         if (e.button !== 0) return;
-        drag.current = { id: e.pointerId, startX: e.clientX, lastX: e.clientX, moved: false };
+        drag.current = { id: e.pointerId, startX: e.clientX, lastX: e.clientX, moved: false, speed: 0, time: e.timeStamp };
       },
       onPointerMove(e: PointerEvent<HTMLElement>) {
         const d = drag.current;
@@ -39,7 +43,10 @@ export function useDragSpin() {
           // tetap menerima gerakan walau kursor keluar dari area
           e.currentTarget.setPointerCapture(e.pointerId);
         }
-        spin.current.angle += ((e.clientX - d.lastX) / e.currentTarget.clientWidth) * TURN;
+        const turned = ((e.clientX - d.lastX) / e.currentTarget.clientWidth) * TURN;
+        spin.current.angle += turned;
+        d.speed = turned / Math.max(e.timeStamp - d.time, 8);
+        d.time = e.timeStamp;
         d.lastX = e.clientX;
       },
       onPointerUp: end,

@@ -20,3 +20,18 @@ export type Product = {
   finishes: string[];
   specs: [string, string][];
 };
+
+// Samakan dengan `Instrument` di frontend/src/lib/instruments.ts.
+export type InstrumentKind = "ukulele" | "keyboard" | "drum";
+
+export type Instrument = {
+  slug: string;
+  kind: InstrumentKind;
+  brand: string;
+  name: string;
+  line: string;
+  summary: string;
+  price: number;
+  finishes: string[];
+  specs: [string, string][];
+};
