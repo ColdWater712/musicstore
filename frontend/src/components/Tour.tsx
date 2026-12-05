@@ -5,7 +5,8 @@ import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { PerspectiveCamera, View } from "@react-three/drei";
 import { Guitar, guitarLayout } from "@/components/guitar/Guitar";
-import { useDragSpin, type Spin } from "@/components/guitar/useDragSpin";
+import { EdgeFade } from "@/components/guitar/EdgeFade";
+import { followSpin, resetSpin, useDragSpin, type Spin } from "@/components/guitar/useDragSpin";
 import { Lights, StudioEnv } from "@/components/guitar/Scene";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { motionOff } from "@/lib/motion";
@@ -26,6 +27,8 @@ function shotsFor(cfg: GuitarConfig): Shot[] {
   ];
 }
 
+const TOUR_FADE = { top: 64, bottom: 96, side: 120 };
+
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
 function TourScene({
@@ -39,7 +42,9 @@ function TourScene({
 }) {
   const g = useRef<THREE.Group>(null);
   const scrollRot = useRef(0);
-  const dragRot = useRef(0);
+  const pivot = useRef<THREE.Group>(null);
+  const shift = useRef<THREE.Group>(null);
+  const last = useRef(0);
   const shots = shotsFor(cfg);
   useFrame(({ camera }, delta) => {
     const t = Math.min(stage.current.t, shots.length - 1.0001);
@@ -54,12 +59,23 @@ function TourScene({
     camera.lookAt(0, ty, 0);
     // damp: kehalusan sama di layar 60 Hz maupun 144 Hz
     scrollRot.current = THREE.MathUtils.damp(scrollRot.current, rot, 5, delta);
-    dragRot.current = THREE.MathUtils.damp(dragRot.current, spin.current.angle, 9, delta);
-    if (g.current) g.current.rotation.y = scrollRot.current + dragRot.current;
+    if (!g.current || !pivot.current || !shift.current) return;
+    g.current.rotation.y = scrollRot.current;
+    // pindah bagian lewat gulir: kembali tegak, karena bidikan mengandaikan gitar tegak
+    if (Math.abs(stage.current.t - last.current) > 0.003) resetSpin(spin.current);
+    last.current = stage.current.t;
+    // berputar di titik yang sedang dilihat
+    pivot.current.position.y = ty;
+    shift.current.position.y = -ty;
+    followSpin(pivot.current.quaternion, spin.current, delta);
   });
   return (
-    <group ref={g}>
-      <Guitar cfg={cfg} />
+    <group ref={pivot}>
+      <group ref={g}>
+        <group ref={shift}>
+          <Guitar cfg={cfg} />
+        </group>
+      </group>
     </group>
   );
 }
@@ -93,7 +109,7 @@ export function Tour({
             start: "top top",
             end: `+=${(n - 1) * 85}%`,
             pin: true,
-            scrub: 1,
+            scrub: 0.5,
             anticipatePin: 1,
             onUpdate: (self) => {
               const idx = Math.round(self.progress * (n - 1));
@@ -141,6 +157,7 @@ export function Tour({
           <StudioEnv />
           <Lights />
           <TourScene cfg={cfg} stage={stage} spin={spin} />
+          <EdgeFade fade={TOUR_FADE} />
         </View>
       </div>
     </section>

@@ -423,7 +423,7 @@ export function Builder({ preset }: { preset: Product | null }) {
 
   return (
     <div className="studio" ref={root}>
-      <div className="studio__canvas">
+      <div className="studio__canvas" data-lenis-prevent-wheel>
         <Viewer
           cfg={cfg}
           shot={shot}

@@ -1,37 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { InstrumentView } from "@/components/instruments/InstrumentView";
-import { gsap, useGSAP } from "@/lib/gsap";
-import { motionOff } from "@/lib/motion";
 import { finishById, rupiah } from "@/lib/catalog";
 import { INSTRUMENT_COPY, type Instrument, type InstrumentKind } from "@/lib/instruments";
 import { swatchBackground } from "@/lib/textures";
 
+/**
+ * Tiap alat punya susunan sendiri mengikuti bentuknya (lihat .show--* di CSS):
+ * ukulele tegak di samping teks, keyboard selebar halaman, drum dengan daftar set.
+ */
 function Segment({ kind, items }: { kind: InstrumentKind; items: Instrument[] }) {
-  const root = useRef<HTMLElement>(null);
   const copy = INSTRUMENT_COPY[kind];
   const colors = Array.from(new Set(items.flatMap((i) => i.finishes))).slice(0, 7);
   const [finish, setFinish] = useState(items[0].finishes[0]);
 
-  useGSAP(
-    () => {
-      if (motionOff()) return;
-      // hanya bergeser (tanpa memudar), supaya isi tidak pernah tersembunyi
-      gsap.from(".show__copy > *", {
-        y: 48,
-        duration: 1.1,
-        stagger: 0.08,
-        ease: "expo.out",
-        scrollTrigger: { trigger: root.current, start: "top 75%" },
-      });
-    },
-    { scope: root },
-  );
-
   return (
-    <section className={`show show--${kind}`} ref={root} aria-labelledby={`${kind}-h`}>
+    <section className={`show show--${kind}`} aria-labelledby={`${kind}-h`}>
       <div className="wrap show__grid">
         <div className="show__stage">
           <InstrumentView kind={kind} finish={finish} className="show__view" />
@@ -39,6 +25,8 @@ function Segment({ kind, items }: { kind: InstrumentKind; items: Instrument[] })
         <div className="show__copy">
           <h2 id={`${kind}-h`}>{copy.heading}</h2>
           <p>{copy.lede}</p>
+        </div>
+        <div className="show__buy">
           <div className="show__swatches" role="group" aria-label={`Warna ${copy.title}`}>
             {colors.map((id) => {
               const f = finishById(id);
@@ -56,9 +44,20 @@ function Segment({ kind, items }: { kind: InstrumentKind; items: Instrument[] })
               );
             })}
           </div>
-          <p className="show__price">
-            Mulai {rupiah(Math.min(...items.map((i) => i.price)))}
-          </p>
+          {kind === "drum" ? (
+            <ul className="show__list">
+              {items.map((i) => (
+                <li key={i.slug}>
+                  <span>
+                    {i.brand} {i.name}
+                  </span>
+                  <span>{rupiah(i.price)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="show__price">Mulai {rupiah(Math.min(...items.map((i) => i.price)))}</p>
+          )}
           <Link href={`/instruments/${kind}`} className="btn btn--solid">
             Lihat {copy.title.toLowerCase()}
           </Link>

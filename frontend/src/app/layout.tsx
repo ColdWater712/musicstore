@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Header } from "@/components/Header";
+import { SmoothScroll } from "@/components/SmoothScroll";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 import "./shop.css";
+import "./account.css";
 
 // TeX Gyre Heros: tiruan Helvetica berlisensi bebas (lihat src/fonts).
 const heros = localFont({
@@ -38,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
         <a href="#main" className="skip">Lewati ke konten</a>
+        <SmoothScroll />
         <Header />
         {children}
       </body>

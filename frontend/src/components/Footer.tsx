@@ -8,7 +8,7 @@ export function Footer() {
       <div className="wrap site-footer__grid">
         <div className="site-footer__brand">
           <Logo />
-          <p>Toko alat musik dengan studio rakit gitar dan bass tiga dimensi.</p>
+          <p>Toko alat musik. Gitar dan bass bisa kamu rakit sendiri di studio 3D.</p>
         </div>
         <nav aria-label="Toko">
           <h2>Toko</h2>
@@ -22,11 +22,14 @@ export function Footer() {
         <nav aria-label="Bantuan">
           <h2>Bantuan</h2>
           <Link href="/cart">Keranjang</Link>
+          <Link href="/pesanan" prefetch={false}>
+            Pesanan saya
+          </Link>
           <a href="mailto:halo@nadaloka.example">halo@nadaloka.example</a>
         </nav>
       </div>
       <div className="wrap site-footer__fine">
-        <span>Katalog dan harga di situs ini adalah contoh.</span>
+        <span>Katalog dan harga di situs ini adalah contoh. Pembayaran hanya simulasi.</span>
         <MotionToggle />
       </div>
     </footer>

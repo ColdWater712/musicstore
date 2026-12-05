@@ -1,9 +1,12 @@
 "use client";
 
+import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { getLenis } from "@/lib/scroll";
 import { useCart } from "@/store/cart";
+import { AccountLink } from "@/components/account/AccountLink";
 
 const LINKS = [
   { href: "/instruments/guitar", label: "Gitar" },
@@ -36,7 +39,11 @@ export function Header() {
 
   useEffect(() => {
     document.documentElement.classList.toggle("menu-open", open);
-    return () => document.documentElement.classList.remove("menu-open");
+    if (open) getLenis()?.stop();
+    return () => {
+      document.documentElement.classList.remove("menu-open");
+      getLenis()?.start();
+    };
   }, [open]);
 
   return (
@@ -56,12 +63,23 @@ export function Header() {
           ))}
         </nav>
         <div className="site-header__tools">
+          <AccountLink />
           <Link href="/cart" className="cart-link" aria-label={`Keranjang, ${ready ? count : 0} barang`}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 8h14l-1.2 11H6.2L5 8Z" />
               <path d="M9 8V6a3 3 0 0 1 6 0v2" />
             </svg>
-            <span className="cart-link__count" data-n={ready ? count : 0}>{ready ? count : 0}</span>
+            {/* key: angka berdenyut sekali setiap kali isi keranjang berubah */}
+            <motion.span
+              key={ready ? count : 0}
+              className="cart-link__count"
+              data-n={ready ? count : 0}
+              initial={{ scale: 1.3 }}
+              animate={{ scale: 1 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {ready ? count : 0}
+            </motion.span>
           </Link>
           <button
             type="button"

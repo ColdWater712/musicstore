@@ -12,7 +12,8 @@ import {
 } from "@react-three/drei";
 import type { GuitarConfig } from "@/lib/catalog";
 import { Guitar, guitarCenterY, guitarHeight } from "./Guitar";
-import { useDragSpin, type Spin } from "./useDragSpin";
+import { EdgeFade } from "./EdgeFade";
+import { followSpin, sideways, useDragSpin, type Spin } from "./useDragSpin";
 
 export function StudioEnv() {
   return (
@@ -28,10 +29,11 @@ export function StudioEnv() {
   );
 }
 
-export function fitDist(cfg: GuitarConfig, fov: number, aspect: number, pad = 1.1) {
+export function fitDist(cfg: GuitarConfig, fov: number, aspect: number, pad = 1.1, lying = 0) {
   const t = Math.tan(THREE.MathUtils.degToRad(fov / 2));
   const h = guitarHeight(cfg) * pad;
-  const w = 0.44 * pad;
+  // saat rebah, panjang gitar yang menentukan lebar
+  const w = Math.max(0.44 * pad, h * lying);
   return Math.max(h / (2 * t), w / (2 * t * Math.max(aspect, 0.2)));
 }
 
@@ -81,6 +83,7 @@ type TurnProps = {
 export function Turn({ cfg, amp = 0.35, speed = 0.45, base = 0.25, extra, pointer, spin }: TurnProps) {
   const anchor = useRef<number | null>(null);
   const g = useRef<THREE.Group>(null);
+  const free = useRef<THREE.Group>(null);
   const px = useRef(0);
   useEffect(() => {
     if (!pointer) return;
@@ -91,22 +94,23 @@ export function Turn({ cfg, amp = 0.35, speed = 0.45, base = 0.25, extra, pointe
     return () => window.removeEventListener("pointermove", mv);
   }, [pointer]);
   useFrame(({ clock }, delta) => {
-    if (!g.current) return;
-    const { angle, touched } = spin.current;
-    if (touched) {
-      // mulai dari posisi saat ini supaya tidak melompat
+    if (!g.current || !free.current) return;
+    followSpin(free.current.quaternion, spin.current, delta);
+    // setelah disentuh, ayunan berhenti di posisi saat itu supaya tidak melompat
+    if (spin.current.touched) {
       anchor.current ??= g.current.rotation.y;
-      g.current.rotation.y = THREE.MathUtils.damp(g.current.rotation.y, anchor.current + angle, 9, delta);
-      return;
-    }
+    } else anchor.current = null;
     const t = clock.elapsedTime;
     const target =
+      anchor.current ??
       base + Math.sin(t * speed) * amp + (extra ? extra() : 0) + px.current * 0.35;
     g.current.rotation.y = THREE.MathUtils.damp(g.current.rotation.y, target, 5, delta);
   });
   return (
-    <group ref={g}>
-      <Guitar cfg={cfg} />
+    <group ref={free}>
+      <group ref={g}>
+        <Guitar cfg={cfg} />
+      </group>
     </group>
   );
 }
@@ -137,7 +141,8 @@ export function GuitarView({
   const { spin, bind } = useDragSpin();
   return (
     <View className={className ? `spin ${className}` : "spin"} {...bind}>
-      <FitCamera cfg={cfg} fov={fov} pad={pad} yShift={yShift} />
+      <FitCamera cfg={cfg} fov={fov} pad={pad} yShift={yShift} spin={spin} />
+      <EdgeFade />
       <StudioEnv />
       <Lights />
       <Turn cfg={cfg} amp={amp} speed={speed} base={base} extra={extra} pointer={pointer} spin={spin} />
@@ -150,11 +155,13 @@ function FitCamera({
   fov,
   pad,
   yShift,
+  spin,
 }: {
   cfg: GuitarConfig;
   fov: number;
   pad?: number;
   yShift: number;
+  spin: React.RefObject<Spin>;
 }) {
   return (
     <PerspectiveCamera
@@ -163,7 +170,7 @@ function FitCamera({
       position={[0, yShift, 3]}
       onUpdate={(c) => c.lookAt(0, yShift, 0)}
     >
-      <CamFit cfg={cfg} fov={fov} pad={pad} yShift={yShift} />
+      <CamFit cfg={cfg} fov={fov} pad={pad} yShift={yShift} spin={spin} />
     </PerspectiveCamera>
   );
 }
@@ -173,15 +180,19 @@ function CamFit({
   fov,
   pad,
   yShift,
+  spin,
 }: {
   cfg: GuitarConfig;
   fov: number;
   pad?: number;
   yShift: number;
+  spin: React.RefObject<Spin>;
 }) {
-  useFrame(({ camera }) => {
+  const lying = useRef(0);
+  useFrame(({ camera }, delta) => {
     const cam = camera as THREE.PerspectiveCamera;
-    cam.position.set(0, yShift, fitDist(cfg, fov, cam.aspect, pad));
+    lying.current = THREE.MathUtils.damp(lying.current, sideways(spin.current.q), 6, delta);
+    cam.position.set(0, yShift, fitDist(cfg, fov, cam.aspect, pad, lying.current));
     cam.lookAt(0, yShift, 0);
   });
   return null;

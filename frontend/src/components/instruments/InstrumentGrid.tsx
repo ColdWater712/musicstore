@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { ViewCanvas } from "@/components/guitar/Scene";
 import { Footer } from "@/components/Footer";
@@ -67,7 +68,20 @@ function Card({ item }: { item: Instrument }) {
             setAdded(true);
           }}
         >
-          <span aria-live="polite">{added ? "Masuk keranjang" : "Tambah ke keranjang"}</span>
+          <span aria-live="polite">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={String(added)}
+                style={{ display: "inline-block" }}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.15 }}
+              >
+                {added ? "Masuk keranjang" : "Tambah ke keranjang"}
+              </motion.span>
+            </AnimatePresence>
+          </span>
         </button>
       </div>
     </article>

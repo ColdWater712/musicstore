@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { GuitarView, ViewCanvas } from "@/components/guitar/Scene";
@@ -34,7 +35,14 @@ function ProductCard({ p }: { p: Product }) {
   const href = `/instruments/${p.kind}/${p.slug}?f=${finish}`;
   const specs = p.specs.slice(0, 3);
   return (
-    <article className="pcard">
+    // hanya posisi dan geser: model 3D digambar di kanvas terpisah, jadi tidak ikut memudar
+    <motion.article
+      className="pcard"
+      layout="position"
+      initial={{ y: 8 }}
+      animate={{ y: 0 }}
+      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+    >
       <Link href={href} className="pcard__media" draggable={false} aria-label={`${p.brand} ${p.name}, lihat detail`}>
         <GuitarView
           cfg={cfg}
@@ -80,7 +88,7 @@ function ProductCard({ p }: { p: Product }) {
           <span className="pcard__finish">{finishById(finish).name}</span>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }
 

@@ -6,9 +6,11 @@ import { useFrame } from "@react-three/fiber";
 import { PerspectiveCamera, View } from "@react-three/drei";
 import { Guitar, guitarLayout } from "@/components/guitar/Guitar";
 import { Lights, StudioEnv, fitDist } from "@/components/guitar/Scene";
-import { useDragSpin, type Spin } from "@/components/guitar/useDragSpin";
+import { EdgeFade } from "@/components/guitar/EdgeFade";
+import { followSpin, resetSpin, sideways, useDragSpin, type Spin } from "@/components/guitar/useDragSpin";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { motionOff } from "@/lib/motion";
+import { scrollToY } from "@/lib/scroll";
 import type { GuitarConfig, Product } from "@/lib/catalog";
 
 /**
@@ -37,35 +39,40 @@ function Scene({
   const shift = useRef<THREE.Group>(null);
   const sweep = useRef<THREE.DirectionalLight>(null);
   const px = useRef(0);
-  const dragged = useRef(0);
+  const pivot = useRef<THREE.Group>(null);
+  const last = useRef(0);
+  const lying = useRef(0);
   const { bridgeY, nutY, centerY } = guitarLayout(cfg);
 
   useFrame(({ camera, clock, pointer }, delta) => {
-    if (!roll.current || !yaw.current || !shift.current) return;
+    if (!pivot.current || !roll.current || !yaw.current || !shift.current) return;
     const { body, head, instant } = progress.current;
     const full = clamp01(1 - body - head);
     const zoom = 1 - full;
+    // menggulir ke bidikan lain mengembalikan gitar tegak
+    const at = body + head * 2;
+    if (Math.abs(at - last.current) > 0.003) resetSpin(spin.current);
+    last.current = at;
+    lying.current = THREE.MathUtils.damp(lying.current, sideways(spin.current.q), 6, delta);
     const mix = (a: number, b: number, c: number) => a * full + b * body + c * head;
 
     const aspect = (camera as THREE.PerspectiveCamera).aspect;
     // layar sempit butuh jarak lebih jauh agar lebar gitar tetap muat
     const close = Math.max(0.64, 0.55 / Math.max(aspect, 0.4));
     const ty = mix(0, bridgeY + 0.09 - centerY, nutY + 0.02 - centerY);
-    const dist = mix(fitDist(cfg, FOV, aspect, 1.04), close, close * 0.94);
+    const dist = mix(fitDist(cfg, FOV, aspect, 1.04, lying.current), close, close * 0.94);
     camera.position.set(0, ty, dist);
     camera.lookAt(0, ty, 0);
 
     // miring diagonal saat close-up, berporos di titik yang dilihat
-    roll.current.position.y = ty;
+    pivot.current.position.y = ty;
+    followSpin(pivot.current.quaternion, spin.current, delta, instant);
     shift.current.position.y = -ty;
     roll.current.rotation.z = mix(0, -0.5, 0.38);
 
     px.current = THREE.MathUtils.damp(px.current, pointer.x * 0.2, 3, delta);
-    dragged.current = instant
-      ? spin.current.angle
-      : THREE.MathUtils.damp(dragged.current, spin.current.angle, 9, delta);
     const idle = spin.current.touched || instant ? 0.35 : 0.35 + Math.sin(clock.elapsedTime * 0.45) * 0.3 + px.current;
-    yaw.current.rotation.y = mix(idle, -0.55, 0.6) + dragged.current;
+    yaw.current.rotation.y = mix(idle, -0.55, 0.6);
 
     // lampu menyapu: kilau bergerak di permukaan selagi digulir
     if (sweep.current) {
@@ -77,17 +84,19 @@ function Scene({
   return (
     <>
       <directionalLight ref={sweep} color="#ffb27a" intensity={0} />
-      <group ref={roll}>
-        <group ref={yaw}>
-          <group
-            ref={shift}
-            onClick={(e) => {
-              if (e.delta <= 5) onPick();
-            }}
-            onPointerOver={() => document.body.style.setProperty("cursor", "zoom-in")}
-            onPointerOut={() => document.body.style.removeProperty("cursor")}
-          >
-            <Guitar cfg={cfg} />
+      <group ref={pivot}>
+        <group ref={roll}>
+          <group ref={yaw}>
+            <group
+              ref={shift}
+              onClick={(e) => {
+                if (e.delta <= 5) onPick();
+              }}
+              onPointerOver={() => document.body.style.setProperty("cursor", "zoom-in")}
+              onPointerOut={() => document.body.style.removeProperty("cursor")}
+            >
+              <Guitar cfg={cfg} />
+            </group>
           </group>
         </group>
       </group>
@@ -157,7 +166,7 @@ export function HeroStage({ cfg, product }: { cfg: GuitarConfig; product: Produc
         const tl = gsap.timeline({
           defaults: { ease: "sine.inOut" },
           onUpdate: apply,
-          scrollTrigger: { ...pin, scrub: 1.2 },
+          scrollTrigger: { ...pin, scrub: 0.6 },
         });
         // utuh -> badan -> kepala -> utuh lagi, lalu jeda sebentar sebelum lanjut
         tl.to(progress.current, { body: 1, duration: 0.28 }, 0)
@@ -191,7 +200,7 @@ export function HeroStage({ cfg, product }: { cfg: GuitarConfig; product: Produc
   const toggle = () => {
     const st = trigger.current;
     if (!st) return;
-    window.scrollTo({ top: zoomed ? st.start : st.start + (st.end - st.start) * 0.31 });
+    scrollToY(zoomed ? st.start : st.start + (st.end - st.start) * 0.31);
   };
 
   return (
@@ -202,6 +211,13 @@ export function HeroStage({ cfg, product }: { cfg: GuitarConfig; product: Produc
           <StudioEnv />
           <Lights />
           <Scene cfg={cfg} progress={progress} spin={spin} onPick={toggle} />
+          <EdgeFade
+            fade={() => {
+              // makin dekat bidikannya, makin lebar pudarnya
+              const k = clamp01(progress.current.body + progress.current.head);
+              return { top: lerp(14, 56, k), bottom: lerp(14, 110, k), side: lerp(14, 96, k) };
+            }}
+          />
         </View>
         <div className="hero__note">
           <h2>Badan</h2>

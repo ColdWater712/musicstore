@@ -100,23 +100,23 @@ export function Home({ products, instruments }: { products: Product[]; instrumen
           <div className="wrap hero__grid">
             <div className="hero__copy">
               <h1 id="hero-h" className="hero__title" data-enter>
-                Gitar dan bass, jadi atau rakitan sendiri
+                Pilih alat musikmu, atau desain dan rakit sendiri
               </h1>
               <p className="hero__lede" data-enter>
-                Pilih model dari bengkel kami, atau buka studio 3D dan susun bentuk, warna,
-                senar, sampai stikernya sendiri.
+                Setiap alat bisa diputar dalam 3D. Untuk gitar dan bass, buka studio dan susun
+                bentuk, warna, senar, sampai stikernya.
               </p>
               <div className="hero__actions" data-enter>
-                <Link href="/instruments/guitar" className="btn btn--solid">
-                  Lihat gitar
-                </Link>
+                <a href="#alat" className="btn btn--solid">
+                  Pilih alat
+                </a>
                 <Link href="/build" className="btn btn--ghost">
                   Rakit sendiri
                 </Link>
               </div>
               <p className="hero__fact" data-enter>
-                {products.length} model jadi, {FINISHES.length} finish, 7 bagian yang bisa kamu
-                atur.
+                {products.length} gitar dan bass jadi, {FINISHES.length} finish, 7 bagian yang bisa
+                diatur
               </p>
               <div className="hero__swatches" data-enter role="group" aria-label="Warna gitar">
                 {hero.finishes.map((id) => {
@@ -143,9 +143,9 @@ export function Home({ products, instruments }: { products: Product[]; instrumen
 
         <Tour cfg={tourCfg} chapters={CHAPTERS} heading="Susunan sebuah gitar" />
 
-        <section className="choose" aria-labelledby="choose-h">
+        <section id="alat" className="choose" aria-labelledby="choose-h">
           <div className="wrap">
-            <h2 id="choose-h">Pilih alat musikmu</h2>
+            <h2 id="choose-h">Lima jenis alat</h2>
             <ul className="choose__grid">
               {CATEGORIES.map((c) => {
                 const kind = c.slug === "guitar" ? "guitar" : c.slug === "bass" ? "bass" : null;

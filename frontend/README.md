@@ -20,7 +20,12 @@ Data produk diambil dari [backend](../backend/README.md). Alamatnya diatur lewat
 | `/instruments/ukulele`, `/keyboard`, `/drum` | Daftar alat dengan model 3D, warna, dan tombol keranjang |
 | `/instruments/[category]/[slug]` | Viewer 3D yang bisa diputar, pilihan warna, spesifikasi, tur gulir, model lain |
 | `/build` | Studio rakit: bentuk, warna, leher, pickup, hardware, senar, stiker |
-| `/cart` | Keranjang (disimpan di localStorage, checkout belum ada) |
+| `/cart` | Keranjang (disimpan di localStorage) |
+| `/masuk`, `/daftar` | Masuk dan buat akun |
+| `/checkout` | Alamat, cara pembayaran (simulasi), ringkasan harga dari server. Wajib masuk |
+| `/pesanan`, `/pesanan/[id]` | Riwayat dan rincian pesanan, tandai dibayar atau batalkan, keluar. Wajib masuk |
+
+Browser memanggil `/api/*` di alamat yang sama; `next.config.ts` meneruskannya ke backend (`API_URL` dibaca saat build). Server Component yang butuh sesi memakai `src/lib/session.ts`.
 
 ## Struktur
 
@@ -39,3 +44,11 @@ Desain studio bisa dibagikan lewat tautan (`/build?d=...`). Animasi aktif secara
 Semua instrumen 3D bisa diputar 360 derajat dengan menggesernya mendatar (`src/components/guitar/useDragSpin.ts`; viewer produk dan studio memakai OrbitControls).
 
 Font: TeX Gyre Heros, tiruan Helvetica, di `src/fonts/` beserta lisensinya (GUST Font License).
+
+## Gerak
+
+- GSAP (ScrollTrigger, SplitText) untuk adegan yang mengikuti gulir.
+- Motion (`motion/react`) untuk perubahan antarmuka: tab, harga, kartu, tombol.
+- Lenis untuk gulir halus (`src/components/SmoothScroll.tsx`).
+
+Tombol "Matikan animasi" di footer mematikan ketiganya.

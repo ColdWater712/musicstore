@@ -19,8 +19,8 @@ export function CartView() {
             <div className="cart__empty">
               <p>Keranjangmu masih kosong.</p>
               <div className="cart__empty-actions">
-                <Link href="/instruments/guitar" className="btn btn--solid">
-                  Lihat gitar
+                <Link href="/#alat" className="btn btn--solid">
+                  Pilih alat
                 </Link>
                 <Link href="/build" className="btn btn--ghost">
                   Rakit sendiri
@@ -68,9 +68,10 @@ export function CartView() {
                   <span>Total</span>
                   <strong>{rupiah(total)}</strong>
                 </p>
-                <button type="button" className="btn btn--solid" disabled>
-                  Checkout belum tersedia
-                </button>
+                <Link href="/checkout" prefetch={false} className="btn btn--solid">
+                  Lanjut ke checkout
+                </Link>
+                <p className="cart__note">Perlu akun untuk memesan. Pembayaran hanya simulasi.</p>
                 <button type="button" className="link-btn" onClick={() => clear()}>
                   Kosongkan keranjang
                 </button>

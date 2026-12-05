@@ -1,8 +1,10 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
 import { GuitarView } from "@/components/guitar/Scene";
+import { Price } from "@/components/Price";
 import { encodeConfig } from "@/store/builder";
 import { useMounted } from "@/lib/mounted";
 import {
@@ -12,7 +14,6 @@ import {
   PICKUP_OPTIONS,
   STRING_OPTIONS,
   finishById,
-  rupiah,
   totalPrice,
   type GuitarConfig,
   type Option,
@@ -63,11 +64,21 @@ export function BuildTeaser({ initial }: { initial: GuitarConfig }) {
                 onClick={() => setPart(p.key)}
               >
                 {p.label}
+                {part === p.key && <motion.span layoutId="teaser-line" className="teaser__line" aria-hidden="true" />}
               </button>
             ))}
           </div>
 
           <div className="teaser__options" role="group" aria-label={`Pilihan ${current.label}`}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={part}
+                className="teaser__panel"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.16 }}
+              >
             {locked ? (
               <p className="teaser__note">Gitar akustik tidak memakai bagian ini.</p>
             ) : current.options ? (
@@ -99,11 +110,13 @@ export function BuildTeaser({ initial }: { initial: GuitarConfig }) {
                 );
               })
             )}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
-          <p className="teaser__price" aria-live="polite">
+          <p className="teaser__price">
             <span>Perkiraan harga</span>
-            <strong>{rupiah(totalPrice(cfg))}</strong>
+            <Price value={totalPrice(cfg)} />
           </p>
           <Link
             href={mounted ? `/build?d=${encodeURIComponent(encodeConfig(cfg))}` : "/build"}
