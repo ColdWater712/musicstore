@@ -6,6 +6,7 @@ import { GuitarView, ViewCanvas } from "@/components/guitar/Scene";
 import { Tour, type Chapter } from "@/components/Tour";
 import { Footer } from "@/components/Footer";
 import { HeroStage } from "@/components/home/HeroStage";
+import { Pitch } from "@/components/home/Pitch";
 import { BuildTeaser } from "@/components/home/BuildTeaser";
 import { InstrumentShowcase } from "@/components/home/InstrumentShowcase";
 import { InstrumentView } from "@/components/instruments/InstrumentView";
@@ -111,6 +112,9 @@ export function Home({ products, instruments }: { products: Product[]; instrumen
       <ViewCanvas />
       <main id="main">
         <section className="hero" aria-labelledby="hero-h">
+          <div className="wrap hero__pitch">
+            <Pitch items={rail} />
+          </div>
           <div className="wrap hero__grid">
             <div className="hero__copy">
               <h1 id="hero-h" className="hero__title" data-enter>

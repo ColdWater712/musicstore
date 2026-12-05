@@ -172,7 +172,7 @@ export function HeroStage({
       const frame = el.querySelector<HTMLElement>(".hero__frame")!;
       const view = el.querySelector<HTMLElement>(".hero__view")!;
       const copy = hero.querySelector<HTMLElement>(".hero__copy")!;
-      const rail = hero.querySelector<HTMLElement>(".hero__rail")!;
+      const edges = Array.from(hero.querySelectorAll<HTMLElement>(".hero__pitch, .hero__rail"));
       const [body, head] = Array.from(el.querySelectorAll<HTMLElement>(".hero__note"));
 
       /** Perbesar bingkai 3D dari kolomnya sampai memenuhi layar, lalu atur teks. */
@@ -199,8 +199,8 @@ export function HeroStage({
         // keterangan dan tombol diberi pita sendiri di bawah gitar.
         gsap.set(view, { bottom: hero.clientWidth < 1100 ? lerp(56, 200, k) : 0 });
         gsap.set(copy, { autoAlpha: 1 - clamp01(k * 2) });
-        // deretan di bawah lebih cepat tertutup bingkai, jadi pudarnya didahulukan
-        gsap.set(rail, { autoAlpha: 1 - clamp01(k * 4) });
+        // ajakan di atas dan deretan di bawah lebih cepat tertutup bingkai, jadi pudarnya didahulukan
+        gsap.set(edges, { autoAlpha: 1 - clamp01(k * 4) });
         gsap.set(body, { autoAlpha: clamp01(onBody * 2.5 - 1.5) });
         gsap.set(head, { autoAlpha: clamp01(onHead * 2.5 - 1.5) });
         setZoomed(k > 0.5);
