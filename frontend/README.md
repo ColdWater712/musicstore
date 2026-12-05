@@ -15,7 +15,7 @@ Data produk diambil dari [backend](../backend/README.md). Alamatnya diatur lewat
 
 | Rute | Isi |
 | --- | --- |
-| `/` | Hero 3D dengan close-up saat digulir atau gitar diklik (`components/home/HeroStage.tsx`), tur gulir terpaku (badan, leher, pickup, senar), pilih alat, ajakan rakit |
+| `/` | Hero 3D dengan close-up saat digulir atau gitar diklik (`components/home/HeroStage.tsx`), akustik dan bass pendamping serta deretan lima jenis alat di layar lebar, tur gulir terpaku (badan, leher, pickup, senar), pilih alat, ajakan rakit |
 | `/instruments/guitar`, `/instruments/bass` | Daftar produk, filter merek, warna yang bisa diklik per kartu, kartu "Rakit sendiri" |
 | `/instruments/ukulele`, `/keyboard`, `/drum` | Daftar alat dengan model 3D, warna, dan tombol keranjang |
 | `/instruments/[category]/[slug]` | Viewer 3D yang bisa diputar, pilihan warna, spesifikasi, tur gulir, model lain |

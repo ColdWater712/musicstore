@@ -20,8 +20,51 @@ import type { GuitarConfig, Product } from "@/lib/catalog";
 type Progress = { body: number; head: number; instant: boolean };
 
 const FOV = 30;
+const BACK = -0.7;
 const lerp = THREE.MathUtils.lerp;
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+/**
+ * Alat lain di belakang gitar utama supaya panggungnya terisi. Menepi dan mengecil
+ * begitu close-up dimulai, dan disembunyikan bila bingkainya terlalu sempit.
+ */
+function Companion({
+  cfg,
+  side,
+  size,
+  progress,
+}: {
+  cfg: GuitarConfig;
+  side: 1 | -1;
+  size: number;
+  progress: React.RefObject<Progress>;
+}) {
+  const g = useRef<THREE.Group>(null);
+
+  useFrame(({ camera, clock }) => {
+    if (!g.current) return;
+    const { body, head, instant } = progress.current;
+    const away = clamp01((body + head) * 3.5);
+    const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    // setengah lebar bidang pandang pada jarak gitar utama
+    const half = camera.position.z * t * (camera as THREE.PerspectiveCamera).aspect;
+    g.current.visible = half >= 0.46 && away < 1;
+    // dikali karena letaknya lebih jauh dari kamera daripada gitar utama
+    const depth = (camera.position.z - BACK) / camera.position.z;
+    const x = Math.min(0.42, half - 0.15) + away * 0.6;
+    const sway = instant || motionOff() ? 0 : Math.sin(clock.elapsedTime * 0.45 + side * 2) * 0.12;
+    // sedikit lebih tinggi, agar tidak tertimpa tombol di sudut bawah
+    g.current.position.set(side * x * depth, 0.05, BACK);
+    g.current.rotation.set(0, -side * 0.35 + sway, -side * 0.07);
+    g.current.scale.setScalar(size * (1 - away));
+  });
+
+  return (
+    <group ref={g} visible={false}>
+      <Guitar cfg={cfg} />
+    </group>
+  );
+}
 
 function Scene({
   cfg,
@@ -104,7 +147,17 @@ function Scene({
   );
 }
 
-export function HeroStage({ cfg, product }: { cfg: GuitarConfig; product: Product }) {
+export function HeroStage({
+  cfg,
+  product,
+  left,
+  right,
+}: {
+  cfg: GuitarConfig;
+  product: Product;
+  left: GuitarConfig;
+  right: GuitarConfig;
+}) {
   const stage = useRef<HTMLDivElement>(null);
   const progress = useRef<Progress>({ body: 0, head: 0, instant: false });
   const trigger = useRef<ScrollTrigger | null>(null);
@@ -119,6 +172,7 @@ export function HeroStage({ cfg, product }: { cfg: GuitarConfig; product: Produc
       const frame = el.querySelector<HTMLElement>(".hero__frame")!;
       const view = el.querySelector<HTMLElement>(".hero__view")!;
       const copy = hero.querySelector<HTMLElement>(".hero__copy")!;
+      const rail = hero.querySelector<HTMLElement>(".hero__rail")!;
       const [body, head] = Array.from(el.querySelectorAll<HTMLElement>(".hero__note"));
 
       /** Perbesar bingkai 3D dari kolomnya sampai memenuhi layar, lalu atur teks. */
@@ -145,6 +199,8 @@ export function HeroStage({ cfg, product }: { cfg: GuitarConfig; product: Produc
         // keterangan dan tombol diberi pita sendiri di bawah gitar.
         gsap.set(view, { bottom: hero.clientWidth < 1100 ? lerp(56, 200, k) : 0 });
         gsap.set(copy, { autoAlpha: 1 - clamp01(k * 2) });
+        // deretan di bawah lebih cepat tertutup bingkai, jadi pudarnya didahulukan
+        gsap.set(rail, { autoAlpha: 1 - clamp01(k * 4) });
         gsap.set(body, { autoAlpha: clamp01(onBody * 2.5 - 1.5) });
         gsap.set(head, { autoAlpha: clamp01(onHead * 2.5 - 1.5) });
         setZoomed(k > 0.5);
@@ -211,6 +267,8 @@ export function HeroStage({ cfg, product }: { cfg: GuitarConfig; product: Produc
           <StudioEnv />
           <Lights />
           <Scene cfg={cfg} progress={progress} spin={spin} onPick={toggle} />
+          <Companion cfg={left} side={-1} size={1.02} progress={progress} />
+          <Companion cfg={right} side={1} size={0.94} progress={progress} />
           <EdgeFade
             fade={() => {
               // makin dekat bidikannya, makin lebar pudarnya

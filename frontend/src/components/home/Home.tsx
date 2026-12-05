@@ -17,6 +17,7 @@ import {
   FINISHES,
   configFromProduct,
   finishById,
+  rupiah,
   type Product,
 } from "@/lib/catalog";
 import { swatchBackground } from "@/lib/textures";
@@ -46,6 +47,19 @@ export function Home({ products, instruments }: { products: Product[]; instrumen
   const productsOf = (kind: Product["kind"]) => products.filter((p) => p.kind === kind);
   const tourCfg = useMemo(() => configFromProduct(hero, "pantai"), [hero]);
   const root = useRef<HTMLDivElement>(null);
+  const [leftCfg, rightCfg] = useMemo(
+    () => [
+      configFromProduct(products.find((p) => p.body === "acoustic") ?? showcase),
+      configFromProduct(products.find((p) => p.kind === "bass") ?? showcase),
+    ],
+    [products, showcase],
+  );
+  const rail = CATEGORIES.map((c) => {
+    const items = isInstrumentKind(c.slug)
+      ? instruments.filter((i) => i.kind === c.slug)
+      : products.filter((p) => p.kind === c.slug);
+    return { ...c, count: items.length, from: Math.min(...items.map((i) => i.price)) };
+  }).filter((c) => c.count > 0);
   const [finish, setFinish] = useState(hero.finishes[0]);
   const heroCfg = useMemo(() => configFromProduct(hero, finish), [hero, finish]);
   const teaserCfg = useMemo(
@@ -137,8 +151,22 @@ export function Home({ products, instruments }: { products: Product[]; instrumen
                 <span className="hero__swatch-name">{finishById(finish).name}</span>
               </div>
             </div>
-            <HeroStage cfg={heroCfg} product={hero} />
+            <HeroStage cfg={heroCfg} product={hero} left={leftCfg} right={rightCfg} />
           </div>
+          <nav className="wrap hero__rail" aria-label="Jenis alat">
+            <ul data-enter>
+              {rail.map((c) => (
+                <li key={c.slug}>
+                  <Link href={`/instruments/${c.slug}`}>
+                    <strong>{c.name}</strong>
+                    <span>
+                      {c.count} model, mulai {rupiah(c.from)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </section>
 
         <Tour cfg={tourCfg} chapters={CHAPTERS} heading="Susunan sebuah gitar" />

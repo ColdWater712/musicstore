@@ -514,6 +514,87 @@ html[data-motion="off"] [data-enter] {
   right: var(--gutter);
 }
 
+/* deretan jenis alat: mengisi bagian bawah layar sekaligus jalan pintas */
+.hero__rail {
+  display: none;
+}
+.hero__rail ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+  background: var(--frets) top / 100% 8px no-repeat;
+}
+.hero__rail li + li {
+  border-left: 1px solid var(--line);
+}
+.hero__rail a {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 0.2s var(--ease);
+}
+.hero__rail a:hover {
+  background: var(--surface);
+}
+.hero__rail strong {
+  font-size: var(--t-xl);
+}
+.hero__rail span {
+  color: var(--muted);
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 861px) {
+  .hero {
+    grid-template-rows: 1fr auto;
+    gap: 16px;
+    padding-bottom: 24px;
+  }
+  .hero > .wrap {
+    max-width: 1520px;
+  }
+  .hero__stage {
+    height: clamp(420px, 100svh - 240px, 820px);
+  }
+  .hero__rail {
+    display: block;
+  }
+}
+/* laptop pendek: rapatkan supaya deretan di bawah tetap masuk satu layar */
+@media (min-width: 861px) and (max-height: 760px) {
+  .hero__title {
+    font-size: var(--t-h3);
+  }
+  .hero__lede {
+    margin-top: 16px;
+    font-size: var(--t-md);
+  }
+  .hero__actions,
+  .hero__fact,
+  .hero__swatches {
+    margin-top: 20px;
+  }
+  .hero__swatches {
+    padding-top: 20px;
+  }
+  .hero__rail a {
+    padding-block: 8px;
+  }
+}
+@media (min-width: 1280px) and (min-height: 761px) {
+  .hero__title {
+    font-size: var(--t-h1);
+  }
+  .hero__lede {
+    font-size: var(--t-xl);
+  }
+}
+
 @media (max-width: 860px) {
   .hero {
     align-items: start;
