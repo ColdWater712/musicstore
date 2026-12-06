@@ -1,27 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { GuitarView, ViewCanvas } from "@/components/guitar/Scene";
 import { Tour, type Chapter } from "@/components/Tour";
 import { Footer } from "@/components/Footer";
-import { HeroStage } from "@/components/home/HeroStage";
+import { HeroStage, wrapOffset, type HeroItem } from "@/components/home/HeroStage";
 import { Pitch } from "@/components/home/Pitch";
 import { BuildTeaser } from "@/components/home/BuildTeaser";
 import { InstrumentShowcase } from "@/components/home/InstrumentShowcase";
 import { InstrumentView } from "@/components/instruments/InstrumentView";
 import { isInstrumentKind, type Instrument } from "@/lib/instruments";
-import { gsap, SplitText, useGSAP } from "@/lib/gsap";
+import { gsap, useGSAP } from "@/lib/gsap";
 import { motionOff } from "@/lib/motion";
 import {
   CATEGORIES,
-  FINISHES,
   configFromProduct,
   finishById,
   rupiah,
   type Product,
 } from "@/lib/catalog";
 import { swatchBackground } from "@/lib/textures";
+import { stageFor } from "@/lib/stage";
+import { useCartStore } from "@/store/cart";
 
 const CHAPTERS: Chapter[] = [
   {
@@ -48,21 +49,35 @@ export function Home({ products, instruments }: { products: Product[]; instrumen
   const productsOf = (kind: Product["kind"]) => products.filter((p) => p.kind === kind);
   const tourCfg = useMemo(() => configFromProduct(hero, "pantai"), [hero]);
   const root = useRef<HTMLDivElement>(null);
-  const [leftCfg, rightCfg] = useMemo(
-    () => [
-      configFromProduct(products.find((p) => p.body === "acoustic") ?? showcase),
-      configFromProduct(products.find((p) => p.kind === "bass") ?? showcase),
-    ],
-    [products, showcase],
+  // korsel di hero: `turn` terus bertambah atau berkurang, indeksnya diambil melingkar
+  const [turn, setTurn] = useState(0);
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const [auto, setAuto] = useState(false);
+  const [added, setAdded] = useState("");
+  const add = useCartStore((s) => s.add);
+  const items: HeroItem[] = useMemo(
+    () => products.map((p) => ({ product: p, cfg: configFromProduct(p, picked[p.slug]) })),
+    [products, picked],
   );
-  const rail = CATEGORIES.map((c) => {
-    const items = isInstrumentKind(c.slug)
-      ? instruments.filter((i) => i.kind === c.slug)
-      : products.filter((p) => p.kind === c.slug);
-    return { ...c, count: items.length, from: Math.min(...items.map((i) => i.price)) };
-  }).filter((c) => c.count > 0);
-  const [finish, setFinish] = useState(hero.finishes[0]);
-  const heroCfg = useMemo(() => configFromProduct(hero, finish), [hero, finish]);
+  const count = items.length;
+  const current = ((turn % count) + count) % count;
+  const { product: chosen, cfg: chosenCfg } = items[current];
+  const finish = chosenCfg.finish;
+  const stage = stageFor(finish);
+  const cartId = `${chosen.slug}:${finish}`;
+  const step = (by: number) => setTurn((t) => t + by);
+  // deretan model ikut bergeser ke yang terpilih, tanpa menggulir halaman
+  const models = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const list = models.current;
+    const on = list?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!list || !on) return;
+    const gap = on.getBoundingClientRect().left - list.getBoundingClientRect().left;
+    list.scrollTo({
+      left: list.scrollLeft + gap - (list.clientWidth - on.offsetWidth) / 2,
+      behavior: motionOff() ? "auto" : "smooth",
+    });
+  }, [current]);
   const teaserCfg = useMemo(
     () => ({ ...configFromProduct(showcase, "cherry"), guard: "white" }),
     [showcase],
@@ -70,39 +85,15 @@ export function Home({ products, instruments }: { products: Product[]; instrumen
 
   useGSAP(
     () => {
-      if (!motionOff()) {
-        const h1 = root.current!.querySelector<HTMLElement>(".hero__title")!;
-        const rest = ".hero [data-enter]:not(.hero__title):not(.hero__stage)";
-        gsap.set(rest, { y: 18 });
-        let dead = false;
-        let split: SplitText | null = null;
-        let tl: gsap.core.Timeline | null = null;
-        const run = () => {
-          if (dead) return;
-          split = SplitText.create(h1, {
-            type: "lines",
-            mask: "lines",
-          });
-          gsap.set(h1, { autoAlpha: 1 });
-          tl = gsap.timeline({ defaults: { ease: "expo.out" } });
-          tl.from(split.lines, { yPercent: 110, duration: 1.1, stagger: 0.09 })
-            .to(rest, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.08 }, 0.25)
-            .fromTo(
-              ".hero__stage",
-              { autoAlpha: 0, scale: 0.94 },
-              { autoAlpha: 1, scale: 1, duration: 1.4, clearProps: "transform" },
-              0.1,
-            );
-        };
-        document.fonts.ready.then(run);
-        return () => {
-          dead = true;
-          tl?.kill();
-          split?.revert();
-        };
-      } else {
+      if (motionOff()) {
         gsap.set(".hero [data-enter]", { autoAlpha: 1 });
+        return;
       }
+      gsap.fromTo(
+        ".hero [data-enter]",
+        { autoAlpha: 0, y: 16 },
+        { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.08, ease: "expo.out", clearProps: "transform" },
+      );
     },
     { scope: root },
   );
@@ -111,66 +102,90 @@ export function Home({ products, instruments }: { products: Product[]; instrumen
     <div ref={root}>
       <ViewCanvas />
       <main id="main">
-        <section className="hero" aria-labelledby="hero-h">
+        <section
+          className="hero"
+          aria-labelledby="hero-h"
+          style={{ "--stage": stage.bg, "--stage-ink": stage.ink } as CSSProperties}
+        >
           <div className="wrap hero__pitch">
-            <Pitch items={rail} />
+            <Pitch
+              name={chosen.name}
+              price={chosen.price}
+              href={`/instruments/${chosen.kind}/${chosen.slug}?f=${finish}`}
+            />
           </div>
-          <div className="wrap hero__grid">
-            <div className="hero__copy">
-              <h1 id="hero-h" className="hero__title" data-enter>
-                Pilih alat musikmu, atau desain dan rakit sendiri
-              </h1>
-              <p className="hero__lede" data-enter>
-                Setiap alat bisa diputar dalam 3D. Untuk gitar dan bass, buka studio dan susun
-                bentuk, warna, senar, sampai stikernya.
-              </p>
-              <div className="hero__actions" data-enter>
-                <a href="#alat" className="btn btn--solid">
-                  Pilih alat
-                </a>
-                <Link href="/build" className="btn btn--ghost">
-                  Rakit sendiri
-                </Link>
-              </div>
-              <p className="hero__fact" data-enter>
-                {products.length} gitar dan bass jadi, {FINISHES.length} finish, 7 bagian yang bisa
-                diatur
-              </p>
-              <div className="hero__swatches" data-enter role="group" aria-label="Warna gitar">
-                {hero.finishes.map((id) => {
-                  const f = finishById(id);
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      className="swatch"
-                      aria-pressed={finish === id}
-                      aria-label={f.name}
-                      title={f.name}
-                      onClick={() => setFinish(id)}
-                      style={{ background: swatchBackground(f) }}
-                    />
-                  );
-                })}
-                <span className="hero__swatch-name">{finishById(finish).name}</span>
-              </div>
-            </div>
-            <HeroStage cfg={heroCfg} product={hero} left={leftCfg} right={rightCfg} />
+          <div className="wrap hero__show">
+            <HeroStage items={items} turn={turn} auto={auto} onStep={step} />
           </div>
-          <nav className="wrap hero__rail" aria-label="Jenis alat">
-            <ul data-enter>
-              {rail.map((c) => (
-                <li key={c.slug}>
-                  <Link href={`/instruments/${c.slug}`}>
-                    <strong>{c.name}</strong>
-                    <span>
-                      {c.count} model, mulai {rupiah(c.from)}
-                    </span>
-                  </Link>
+          <div className="wrap hero__picker">
+            <ul ref={models} data-enter aria-label="Pilih gitar atau bass">
+              {items.map(({ product: p }, i) => (
+                <li key={p.slug}>
+                  <button
+                    type="button"
+                    className="hero__model"
+                    aria-pressed={i === current}
+                    onClick={() => step(Math.round(wrapOffset(i - current, count)))}
+                  >
+                    <strong>{p.name}</strong>
+                    <span>{p.kind === "bass" ? "Bass" : p.body === "acoustic" ? "Akustik" : "Elektrik"}</span>
+                  </button>
                 </li>
               ))}
             </ul>
-          </nav>
+          </div>
+          <div className="wrap hero__grid">
+            <div className="hero__copy">
+              <div className="hero__info" data-enter>
+                <p className="hero__model-name" aria-live="polite">
+                  {chosen.brand} {chosen.name}, {finishById(finish).name}
+                </p>
+                <div className="hero__swatches" role="group" aria-label={`Warna ${chosen.name}`}>
+                  {chosen.finishes.map((id) => {
+                    const f = finishById(id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        className="swatch"
+                        aria-pressed={finish === id}
+                        aria-label={f.name}
+                        title={f.name}
+                        onClick={() => setPicked((m) => ({ ...m, [chosen.slug]: id }))}
+                        style={{ background: swatchBackground(f) }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="hero__actions" data-enter>
+                <button type="button" className="btn btn--ghost" aria-pressed={auto} onClick={() => setAuto((v) => !v)}>
+                  {auto ? "Hentikan putaran" : "Putar otomatis"}
+                </button>
+                <Link href={`/build?p=${chosen.slug}&f=${finish}`} className="btn btn--ghost">
+                  Ubah di studio
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn--solid"
+                  onClick={() => {
+                    add({
+                      id: cartId,
+                      title: `${chosen.brand} ${chosen.name}`,
+                      sub: finishById(finish).name,
+                      price: chosen.price,
+                    });
+                    setAdded(cartId);
+                  }}
+                >
+                  {added === cartId ? "Masuk keranjang" : "Tambah ke keranjang"}
+                </button>
+                <p className="sr-only" role="status">
+                  {added === cartId ? `${chosen.name} ditambahkan, ${rupiah(chosen.price)}` : ""}
+                </p>
+              </div>
+            </div>
+          </div>
         </section>
 
         <Tour cfg={tourCfg} chapters={CHAPTERS} heading="Susunan sebuah gitar" />
@@ -184,6 +199,7 @@ export function Home({ products, instruments }: { products: Product[]; instrumen
                 const demo = kind ? productsOf(kind)[kind === "guitar" ? 2 : 0] : null;
                 const other = isInstrumentKind(c.slug) ? c.slug : null;
                 const models = other ? instruments.filter((i) => i.kind === other) : [];
+                const shown = demo ? demo.finishes[0] : (models[0]?.finishes[0] ?? "madu");
                 const inner = (
                   <>
                     {demo ? (
@@ -206,7 +222,7 @@ export function Home({ products, instruments }: { products: Product[]; instrumen
                   </>
                 );
                 return (
-                  <li key={c.slug} className="tile">
+                  <li key={c.slug} className="tile" style={{ "--stage": stageFor(shown).bg } as CSSProperties}>
                     <Link href={`/instruments/${c.slug}`} className="tile__link" draggable={false}>
                       {inner}
                     </Link>

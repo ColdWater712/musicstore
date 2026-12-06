@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Instrument_Sans } from "next/font/google";
 import { Header } from "@/components/Header";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import "lenis/dist/lenis.css";
@@ -7,15 +7,8 @@ import "./globals.css";
 import "./shop.css";
 import "./account.css";
 
-// TeX Gyre Heros: tiruan Helvetica berlisensi bebas (lihat src/fonts).
-const heros = localFont({
-  variable: "--font-heros",
-  display: "swap",
-  src: [
-    { path: "../fonts/texgyreheros-regular.otf", weight: "400", style: "normal" },
-    { path: "../fonts/texgyreheros-bold.otf", weight: "700", style: "normal" },
-  ],
-});
+// diunduh saat build dan disajikan dari situs sendiri
+const instrument = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument", display: "swap" });
 
 export const metadata: Metadata = {
   title: {
@@ -27,12 +20,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#14100c",
+  themeColor: "#0b0b0b",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={heros.variable} suppressHydrationWarning>
+    <html lang="id" className={instrument.variable} suppressHydrationWarning>
       <body>
         <script
           dangerouslySetInnerHTML={{

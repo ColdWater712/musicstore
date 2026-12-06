@@ -37,7 +37,7 @@
 .page h1 {
   font-size: var(--t-h2);
   line-height: 1.05;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 .page__id {
@@ -92,7 +92,7 @@
   margin-bottom: 16px;
   padding: 0;
   font-size: var(--t-xl);
-  font-weight: 700;
+  font-weight: 600;
 }
 .form__row {
   display: grid;
@@ -124,7 +124,7 @@
 }
 .form input:user-invalid,
 .form textarea:user-invalid {
-  border-color: var(--accent);
+  border-color: var(--danger);
   border-width: 2px;
 }
 .form__password {
@@ -151,12 +151,13 @@
 }
 .form__error {
   padding: 12px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--danger);
   border-radius: var(--r-ctl);
+  color: var(--danger);
   font-size: var(--t-sm);
 }
 
-.choice {
+.pay-option {
   display: flex;
   gap: 12px;
   align-items: flex-start;
@@ -165,21 +166,21 @@
   border-radius: var(--r-ctl);
   cursor: pointer;
 }
-.choice:has(input:checked) {
+.pay-option:has(input:checked) {
   border-color: var(--accent);
   background: var(--surface);
 }
-.choice input {
+.pay-option input {
   width: 20px;
   height: 20px;
   margin: 0;
   accent-color: var(--accent);
 }
-.choice > span,
-.choice > span > span {
+.pay-option > span,
+.pay-option > span > span {
   display: block;
 }
-.choice > span > span {
+.pay-option > span > span {
   margin-top: 4px;
   color: var(--muted);
   font-size: var(--t-sm);
@@ -188,10 +189,8 @@
 .summary {
   display: grid;
   gap: 16px;
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--bg-2);
+  padding-top: 20px;
+  border-top: 1px solid var(--text);
 }
 .summary h2 {
   font-size: var(--t-xl);
@@ -225,7 +224,7 @@
   align-items: baseline;
   gap: 16px;
   padding-top: 20px;
-  background: var(--frets) top / 100% 8px no-repeat;
+  border-top: 1px solid var(--line);
 }
 .summary__total strong {
   font-size: var(--t-2xl);
@@ -245,7 +244,7 @@
   gap: 16px;
   margin: 24px 0 32px;
   padding-bottom: 24px;
-  background: var(--frets) bottom / 100% 8px no-repeat;
+  border-bottom: 1px solid var(--line);
 }
 
 .orders {

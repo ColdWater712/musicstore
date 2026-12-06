@@ -15,7 +15,7 @@ Data produk diambil dari [backend](../backend/README.md). Alamatnya diatur lewat
 
 | Rute | Isi |
 | --- | --- |
-| `/` | Ajakan dengan nama alat berganti (`components/home/Pitch.tsx`), hero 3D dengan close-up saat digulir atau gitar diklik (`components/home/HeroStage.tsx`), akustik dan bass pendamping serta deretan lima jenis alat di layar lebar, tur gulir terpaku (badan, leher, pickup, senar), pilih alat, ajakan rakit |
+| `/` | Korsel 3D gitar dan bass (`components/home/HeroStage.tsx`): geser di samping untuk ganti, geser gitar tengah untuk memutar, panah, deretan model, warna, putar otomatis, studio, dan keranjang; close-up saat digulir. Judulnya (`components/home/Pitch.tsx`) mengikuti gitar terpilih. Lalu tur gulir terpaku, pilih alat, ajakan rakit |
 | `/instruments/guitar`, `/instruments/bass` | Daftar produk, filter merek, warna yang bisa diklik per kartu, kartu "Rakit sendiri" |
 | `/instruments/ukulele`, `/keyboard`, `/drum` | Daftar alat dengan model 3D, warna, dan tombol keranjang |
 | `/instruments/[category]/[slug]` | Viewer 3D yang bisa diputar, pilihan warna, spesifikasi, tur gulir, model lain |
@@ -43,7 +43,7 @@ Desain studio bisa dibagikan lewat tautan (`/build?d=...`). Animasi aktif secara
 
 Semua instrumen 3D bisa diputar 360 derajat dengan menggesernya mendatar (`src/components/guitar/useDragSpin.ts`; viewer produk dan studio memakai OrbitControls).
 
-Font: TeX Gyre Heros, tiruan Helvetica, di `src/fonts/` beserta lisensinya (GUST Font License).
+Tampilan: ruang pamer hitam putih (token di `src/app/globals.css`); bidang berwarna hanya di belakang alat musik, mengikuti finish-nya (`src/lib/stage.ts`). Font: Instrument Sans lewat `next/font/google`, diunduh saat build.
 
 ## Gerak
 

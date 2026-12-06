@@ -15,6 +15,7 @@ import {
   type Product,
 } from "@/lib/catalog";
 import { swatchBackground } from "@/lib/textures";
+import { stageFor } from "@/lib/stage";
 
 const COPY: Record<Kind, { title: string; lede: string; build: string }> = {
   guitar: {
@@ -43,7 +44,7 @@ function ProductCard({ p }: { p: Product }) {
       animate={{ y: 0 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
     >
-      <Link href={href} className="pcard__media" draggable={false} aria-label={`${p.brand} ${p.name}, lihat detail`}>
+      <Link href={href} className="pcard__media" style={{ background: stageFor(finish).bg }} draggable={false} aria-label={`${p.brand} ${p.name}, lihat detail`}>
         <GuitarView
           cfg={cfg}
           className="pcard__view"

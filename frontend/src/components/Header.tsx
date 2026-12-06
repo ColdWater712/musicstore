@@ -21,7 +21,7 @@ export function Logo() {
   return (
     <Link href="/" className="logo" aria-label="Nadaloka, beranda">
       <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-        <rect x="1" y="1" width="20" height="20" rx="5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <rect x="1" y="1" width="20" height="20" rx="1" fill="none" stroke="currentColor" strokeWidth="1.5" />
         <path d="M7 4v14M11 4v14M15 4v14" stroke="currentColor" strokeWidth="1" opacity=".55" />
         <path d="M3.5 8.5h15M3.5 13.5h15" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
       </svg>

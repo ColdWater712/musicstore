@@ -137,7 +137,7 @@ export function CheckoutForm({ user }: { user: User }) {
               <fieldset className="form__group">
                 <legend>Cara pembayaran</legend>
                 {(["transfer", "cod"] as const).map((p) => (
-                  <label key={p} className="choice">
+                  <label key={p} className="pay-option">
                     <input type="radio" name="payment" value={p} defaultChecked={p === "transfer"} />
                     <span>
                       <strong>{PAYMENT_LABEL[p]}</strong>
